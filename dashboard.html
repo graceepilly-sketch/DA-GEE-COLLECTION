@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gee Electronics - Dashboard</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Basic layout & theme (GoTHOMIS-like green) */
+    :root{
+      --accent:#009b6c;
+      --accent-2:#007a54;
+      --bg:#f4f4f4;
+      --card:#fff;
+      --text:#111827;
+    }
+    body{font-family:Inter,ui-sans-serif,system-ui, -apple-system, "Poppins", "Segoe UI", Roboto; margin:0; display:flex; height:100vh; background:var(--bg); color:var(--text); transition:background .25s,color .25s}
+    .dark{ --bg:#0f1724; --card:#0b1220; --text:#e6eef8; --accent:#0ea77b; --accent-2:#0b8a61 }
+
+    /* Sidebar */
+      .sidebar{width:260px;background:var(--accent-2);color:#fff;position:fixed;left:0;top:0;height:100vh;padding-top:60px;overflow:auto}
+    .sidebar .brand{position:fixed;top:10px;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .sidebar ul{list-style:none;padding:0;margin:0}
+    .sidebar li{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;cursor:pointer;font-size:15px}
+    .sidebar li .left{display:flex;align-items:center;gap:10px}
+    .sidebar li:hover{background:rgba(255,255,255,0.06)}
+    .sidebar .dropdown{display:none;flex-direction:column;background:var(--accent-2);padding-left:18px}
+    .sidebar .dropdown a{padding:10px 0;color:#e6f9f2;text-decoration:none;font-size:14px}
+    .sidebar .dropdown a:hover{color:#fff}
+
+    /* Header */
+    header{position:fixed;left:260px;right:0;top:0;height:60px;background:var(--accent);display:flex;align-items:center;justify-content:space-between;padding:0 20px;color:#fff;z-index:5}
+    header .left{display:flex;align-items:center;gap:16px}
+    header h1{font-size:16px;margin:0}
+    header .actions{display:flex;align-items:center;gap:12px}
+
+    /* Main */
+    .main{margin-left:260px;margin-top:60px;padding:20px;height:calc(100vh - 60px);overflow:auto}
+    .card{background:var(--card);padding:16px;border-radius:8px;box-shadow:0 6px 18px rgba(10,10,10,0.06);margin-bottom:16px}
+    h2{margin:0 0 12px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:16px}
+
+    /* Tables & forms */
+    table{width:100%;border-collapse:collapse;background:transparent}
+    th,td{padding:10px;border-bottom:1px solid #e6eef8;text-align:left;font-size:14px}
+    th{background:rgba(0,0,0,0.03)}
+    input,select,textarea{padding:8px;border-radius:6px;border:1px solid #d1d5db;width:100%;box-sizing:border-box}
+    button{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer}
+    small.muted{color:#6b7280}
+
+    /* responsive utilities */
+    @media (max-width:900px){
+      .sidebar{width:70px}
+      header{left:70px}
+      .main{margin-left:70px}
+      .sidebar li span.label{display:none}
+    }
+
+    /* little styles for action buttons */
+    .btn-sm{padding:6px 8px;font-size:13px;border-radius:6px}
+    .btn-danger{background:#dc2626}
+    .btn-ghost{background:transparent;border:1px solid rgba(0,0,0,0.08);color:var(--text)}
+
+    /* empty state */
+    .empty{padding:30px;text-align:center;color:#6b7280}
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+ <aside class="sidebar" id="sidebar">
+  <div class="brand"><strong>Gee Electronics</strong></div>
+  <ul>
+    <li onclick="showSection('overview')"><span class="left"><i data-lucide="layout-dashboard"></i><span class="label"> Dashboard</span></span><i data-lucide="chevron-right"></i></li>
+
+    <li class="menu"><span class="left"><i data-lucide="shopping-cart"></i><span class="label"> Sales</span></span><i data-lucide="chevron-down"></i></li>
+    <div class="dropdown">
+      <a href="#" onclick="showSection('sales-day')">Daily Sales</a>
+      <a href="#" onclick="showSection('sales-week')">Weekly Sales</a>
+      <a href="#" onclick="showSection('sales-month')">Monthly Sales</a>
+      <a href="#" onclick="showSection('bills')">Bill Payments</a>
+      <a href="#" onclick="showSection('pending')">Pending Bills</a>
+    </div>
+
+    <li class="menu"><span class="left"><i data-lucide="package"></i><span class="label"> Stock</span></span><i data-lucide="chevron-down"></i></li>
+    <div class="dropdown">
+      <a href="#" onclick="showSection('stock-list')">Current Stock</a>
+      <a href="#" onclick="showSection('sold-list')">Sold Items</a>
+      <a href="#" onclick="showSection('add-stock')">Add / Edit / Delete</a>
+    </div>
+
+    <li class="menu"><span class="left"><i data-lucide="wallet"></i><span class="label"> Expenses</span></span><i data-lucide="chevron-down"></i></li>
+    <div class="dropdown">
+      <a href="#" onclick="showSection('expenses-tra')">TRA</a>
+      <a href="#" onclick="showSection('expenses-other')">Other Expenses</a>
+    </div>
+
+    <li class="menu"><span class="left"><i data-lucide="settings"></i><span class="label"> Settings</span></span><i data-lucide="chevron-down"></i></li>
+    <div class="dropdown">
+      <a href="#" onclick="showSection('profile')">Profile Settings</a>
+      <a href="#" onclick="toggleDark()">Toggle Dark/Light</a>
+      <a href="#" onclick="logout()">Logout</a>
+    </div>
+
+    <li onclick="showSection('reports')"><span class="left"><i data-lucide="bar-chart-3"></i><span class="label"> Reports</span></span><i data-lucide="chevron-right"></i></li>
+  </ul>
+</aside>
+
+  <!-- HEADER -->
+  <header>
+    <div class="left">
+      <h1>DA GEE COLLECTION</h1>
+    </div>
+    <div class="actions">
+      <i data-lucide="bell" title="Notifications"></i>
+      <i data-lucide="user" title="Profile"></i>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+
+    <!-- Overview -->
+    <section id="overview" class="card-section">
+      <div class="card">
+        <h2>Karibu, Grace 👋</h2>
+        <p class="muted">Muhtasari wa haraka wa biashara yako. Bofya upande wa kushoto kuchagua sehemu.</p>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Jumla Mauzo Leo</h3>
+          <div id="stat-today">0 TZS</div>
+        </div>
+        <div class="card">
+          <h3>Bidhaa Zilizopo</h3>
+          <div id="stat-stock-count">0</div>
+        </div>
+        <div class="card">
+          <h3>Bidhaa Zilizouzwa (Jumla)</h3>
+          <div id="stat-sold-count">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sales - Daily -->
+    <section id="sales-day" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Daily Sales</h2>
+        <label>Chagua tarehe:</label>
+        <input type="date" id="filter-day" value="">
+        <div id="sales-day-content" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- Sales - Weekly -->
+    <section id="sales-week" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Weekly Sales</h2>
+        <p class="muted">Hii itaonyesha mauzo ya wiki iliyopita (7 days) au unaweza kuchagua tarehe ya kuanzia.</p>
+        <label>Tarehe kuanzia:</label><input type="date" id="week-start">
+        <div id="sales-week-content" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- Sales - Monthly -->
+    <section id="sales-month" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Monthly Sales</h2>
+        <label>Chagua mwezi:</label>
+        <input type="month" id="month-picker">
+        <div id="sales-month-content" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- Bills / Pending - placeholders -->
+    <section id="bills" class="card-section" style="display:none">
+      <div class="card"><h2>Bill Payments</h2><p class="muted">(Haijaimplementation full — unaweza kuongeza logic ya bills hapa.)</p></div>
+    </section>
+    <section id="pending" class="card-section" style="display:none">
+      <div class="card"><h2>Pending Bills</h2><p class="muted">(Pending bills list)</p></div>
+    </section>
+
+    <!-- Stock list -->
+    <section id="stock-list" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Current Stock</h2>
+        <table id="stock-table">
+          <thead><tr><th>Jina</th><th>Qty</th><th>Price (TZS)</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="stock-empty" class="empty" style="display:none">Hakuna stock kwa sasa.</div>
+      </div>
+    </section>
+
+    <!-- Sold list -->
+    <section id="sold-list" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Sold Items</h2>
+        <table id="sold-table">
+          <thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Qty</th><th>Total (TZS)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="sold-empty" class="empty" style="display:none">Hakuna mauzo yaliyofanywa bado.</div>
+      </div>
+    </section>
+
+    <!-- Add / Edit / Delete stock -->
+    <section id="add-stock" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Add / Edit / Delete Stock</h2>
+
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px">
+            <label>Jina la Bidhaa</label>
+            <input id="new-name" placeholder="mfano: Flat Screen TV">
+            <label>Qty</label>
+            <input id="new-qty" type="number" min="1" placeholder="mfano: 5">
+            <label>Price (TZS)</label>
+            <input id="new-price" type="number" min="0" placeholder="mfano: 450000">
+            <button onclick="handleAddStock()">Ongeza / Update</button>
+          </div>
+
+          <div style="flex:1;min-width:300px">
+            <h4>Orodha ya Bidhaa</h4>
+            <table id="manage-stock-table">
+              <thead><tr><th>Jina</th><th>Qty</th><th>Price</th><th>Vitendo</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <div id="manage-empty" class="empty" style="display:none">Hakuna bidhaa.</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Expenses TRA -->
+    <section id="expenses-tra" class="card-section" style="display:none">
+      <div class="card">
+        <h2>TRA</h2>
+        <label>Maelezo</label><input id="tra-desc">
+        <label>Kiasi (TZS)</label><input id="tra-amount" type="number">
+        <button onclick="addExpense('TRA')">Ongeza TRA</button>
+
+        <h4 style="margin-top:12px">TRA Records</h4>
+        <table id="tra-table"><thead><tr><th>Tarehe</th><th>Maelezo</th><th>Kiasi</th></tr></thead><tbody></tbody></table>
+        <div id="tra-empty" class="empty" style="display:none">Hakuna rekodi za TRA.</div>
+      </div>
+    </section>
+
+    <!-- Expenses Other -->
+    <section id="expenses-other" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Other Expenses</h2>
+        <label>Maelezo</label><input id="other-desc">
+        <label>Kiasi (TZS)</label><input id="other-amount" type="number">
+        <button onclick="addExpense('OTHER')">Ongeza Gharama</button>
+
+        <h4 style="margin-top:12px">Other Expenses</h4>
+        <table id="other-table"><thead><tr><th>Tarehe</th><th>Maelezo</th><th>Kiasi</th></tr></thead><tbody></tbody></table>
+        <div id="other-empty" class="empty" style="display:none">Hakuna gharama zilizoingizwa.</div>
+      </div>
+    </section>
+
+    <!-- Profile Settings -->
+    <section id="profile" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Profile Settings</h2>
+        <label>Jina la Biashara</label><input id="pf-name" placeholder="GEE COLLECTION">
+        <label>Simu</label><input id="pf-phone" placeholder="+255 7xx xxx xxx">
+        <label>Location</label><input id="pf-location" placeholder="Tunduru, Ruvuma">
+        <button onclick="saveProfile()">Hifadhi Profile</button>
+      </div>
+    </section>
+
+    <!-- Reports -->
+    <section id="reports" class="card-section" style="display:none">
+      <div class="card">
+        <h2>Sales Report</h2>
+        <label>Filter by date:</label><input type="date" id="report-date">
+        <label>Or month:</label><input type="month" id="report-month">
+        <button onclick="generateReport()">Generate Report</button>
+
+        <h4 style="margin-top:12px">Report Results</h4>
+        <table id="report-table"><thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Qty</th><th>Total (TZS)</th></tr></thead><tbody></tbody></table>
+        <div id="report-empty" class="empty" style="display:none">Hakuna mauzo kwa vigezo hivi.</div>
+        <div style="margin-top:12px">Jumla: <strong id="report-sum">0</strong> TZS</div>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+    // Sidebar dropdown toggle
+  document.querySelectorAll('.sidebar .menu').forEach(menu=>{
+    menu.addEventListener('click',()=>{
+      let dropdown = menu.nextElementSibling;
+      dropdown.style.display = dropdown.style.display==='flex'?'none':'flex';
+    });
+  });
+
+  function showSection(id){
+    document.querySelectorAll('.card-section').forEach(s=>s.style.display='none');
+    let sec = document.getElementById(id);
+    if(sec) sec.style.display='block';
+  }
+  
+  // Dark mode toggle
+  function toggleDark(){document.body.classList.toggle('dark');}
+
+  function logout(){alert("Logged out");}
+/* ---------- Data model (localStorage) ---------- */
+const LS = {
+  STOCK: 'gee_stock_v1',
+  SOLD: 'gee_sold_v1',
+  SALES: 'gee_sales_v1', // same as sold but keep semantic
+  EXPENSES_TRA: 'gee_exp_tra_v1',
+  EXPENSES_OTHER: 'gee_exp_other_v1',
+  PROFILE: 'gee_profile_v1',
+  THEME: 'gee_theme_v1'
+};
+
+let stock = JSON.parse(localStorage.getItem(LS.STOCK)) || [];
+let sold = JSON.parse(localStorage.getItem(LS.SOLD)) || [];
+let sales = JSON.parse(localStorage.getItem(LS.SALES)) || [];
+let expTRA = JSON.parse(localStorage.getItem(LS.EXPENSES_TRA)) || [];
+let expOther = JSON.parse(localStorage.getItem(LS.EXPENSES_OTHER)) || [];
+let profile = JSON.parse(localStorage.getItem(LS.PROFILE)) || {name:"Gee Electronics", phone:"", location:""};
+let theme = localStorage.getItem(LS.THEME) || 'light';
+
+/* ---------- Utilities ---------- */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7) }
+function saveAll(){ localStorage.setItem(LS.STOCK, JSON.stringify(stock)); localStorage.setItem(LS.SOLD, JSON.stringify(sold)); localStorage.setItem(LS.SALES, JSON.stringify(sales)); localStorage.setItem(LS.EXPENSES_TRA, JSON.stringify(expTRA)); localStorage.setItem(LS.EXPENSES_OTHER, JSON.stringify(expOther)); localStorage.setItem(LS.PROFILE, JSON.stringify(profile)); localStorage.setItem(LS.THEME, theme); updateStats() }
+
+/* ---------- UI init & helpers ---------- */
+lucide.createIcons();
+
+
+
+// initial theme
+if(theme === 'dark'){ document.body.classList.add('dark') }
+
+// sections show/hide
+function showSection(id){
+  document.querySelectorAll('.card-section').forEach(s=>s.style.display='none');
+  const el = document.getElementById(id);
+  if(el) el.style.display = 'block';
+  // when showing certain sections, refresh their content
+  if(id==='stock-list') renderStockTable();
+  if(id==='sold-list') renderSoldTable();
+  if(id==='add-stock') renderManageStock();
+  if(id==='sales-day') { document.getElementById('week-start').value=''; document.getElementById('sales-day-content').innerHTML=''; }
+  if(id==='sales-week') { document.getElementById('week-start').value=''; document.getElementById('sales-week-content').innerHTML=''; }
+  if(id==='sales-month') { document.getElementById('month-picker').value=''; document.getElementById('sales-month-content').innerHTML=''; }
+  if(id==='expenses-tra') renderExpenses('TRA');
+  if(id==='expenses-other') renderExpenses('OTHER');
+  if(id==='profile') loadProfile();
+  if(id==='reports'){ document.getElementById('report-table').querySelector('tbody').innerHTML=''; document.getElementById('report-sum').textContent='0'; }
+}
+
+// quick initial show
+showSection('overview');
+updateStats();
+
+/* ---------- Stock functions ---------- */
+function handleAddStock(){
+  const name = document.getElementById('new-name').value.trim();
+  const qty = parseInt(document.getElementById('new-qty').value);
+  const price = parseFloat(document.getElementById('new-price').value);
+  if(!name || !qty || !price){ alert('Tafadhali jaza jina, qty na price sahihi'); return; }
+
+  // if exists by name, update qty & price
+  const existing = stock.find(s=>s.name.toLowerCase()===name.toLowerCase());
+  if(existing){
+    existing.qty = existing.qty + qty;
+    existing.price = price; // update price to latest
+  } else {
+    stock.push({ id: uid(), name, qty, price });
+  }
+  saveAll();
+  document.getElementById('new-name').value=''; document.getElementById('new-qty').value=''; document.getElementById('new-price').value='';
+  renderManageStock();
+  alert('Bidhaa imeongezwa/updatwa');
+}
+
+function renderManageStock(){
+  const tbody = document.querySelector('#manage-stock-table tbody');
+  tbody.innerHTML = '';
+  if(stock.length===0){ document.getElementById('manage-empty').style.display='block'; return } else document.getElementById('manage-empty').style.display='none';
+  stock.forEach((s, i)=>{
+    tbody.insertAdjacentHTML('beforeend', `<tr>
+      <td>${s.name}</td>
+      <td>${s.qty}</td>
+      <td>${s.price.toLocaleString()}</td>
+      <td>
+        <button class="btn-sm" onclick="promptEdit('${s.id}')">Edit</button>
+        <button class="btn-sm btn-danger" onclick="removeStock('${s.id}')">Delete</button>
+        <button class="btn-sm btn-ghost" onclick="openSellPrompt('${s.id}')">Sell</button>
+      </td>
+    </tr>`);
+  });
+  renderStockTable();
+}
+
+function renderStockTable(){
+  const tbody = document.querySelector('#stock-table tbody');
+  tbody.innerHTML = '';
+  if(stock.length===0){ document.getElementById('stock-empty').style.display='block'; return } else document.getElementById('stock-empty').style.display='none';
+  stock.forEach(s=>{
+    tbody.insertAdjacentHTML('beforeend', `<tr>
+      <td>${s.name}</td>
+      <td>${s.qty}</td>
+      <td>${s.price.toLocaleString()}</td>
+      <td>
+        <button class="btn-sm" onclick="openSellPrompt('${s.id}')">Sell</button>
+        <button class="btn-sm" onclick="promptEdit('${s.id}')">Edit</button>
+        <button class="btn-sm btn-danger" onclick="removeStock('${s.id}')">Delete</button>
+      </td>
+    </tr>`);
+  });
+}
+
+function promptEdit(id){
+  const item = stock.find(s=>s.id===id);
+  if(!item) return alert('Item not found');
+  const name = prompt('Jina jipya:', item.name);
+  const qty = prompt('Idadi mpya:', item.qty);
+  const price = prompt('Bei mpya (TZS):', item.price);
+  if(name && qty!==null && price!==null){
+    item.name = name;
+    item.qty = parseInt(qty);
+    item.price = parseFloat(price);
+    saveAll();
+    renderManageStock();
+    alert('Imesasishwa');
+  }
+}
+
+function removeStock(id){
+  if(!confirm('Una uhakika unataka kufuta bidhaa hii?')) return;
+  stock = stock.filter(s=>s.id!==id);
+  saveAll(); renderManageStock();
+}
+
+/* ---------- Selling flow ---------- */
+function openSellPrompt(id){
+  const item = stock.find(s=>s.id===id);
+  if(!item) return alert('Item haipo');
+  const q = prompt(`Sell how many of "${item.name}"? (available: ${item.qty})`, '1');
+  const qty = parseInt(q);
+  if(isNaN(qty) || qty<=0) return;
+  if(qty > item.qty){ alert(`Huna stock ya kutosha (available: ${item.qty})`); return; }
+  // process sale
+  const total = qty * item.price;
+  const date = new Date().toISOString();
+  const sale = { id: uid(), date, productId: id, productName: item.name, qty, total };
+  sales.push(sale);
+  sold.push({ ...sale });
+  // decrease stock
+  item.qty -= qty;
+  if(item.qty === 0){
+    // keep item in stock list with qty 0 or optionally remove; we'll keep with 0
+  }
+  saveAll();
+  renderManageStock();
+  renderSoldTable();
+  alert('Umeuza: ' + item.name + ' x ' + qty + ' (Total: ' + total.toLocaleString() + ' TZS)');
+}
+
+/* ---------- Sold / Sales render ---------- */
+function renderSoldTable(){
+  const tbody = document.querySelector('#sold-table tbody');
+  tbody.innerHTML = '';
+  if(sold.length===0){ document.getElementById('sold-empty').style.display='block'; return } else document.getElementById('sold-empty').style.display='none';
+  sold.slice().reverse().forEach(s=>{
+    const dt = new Date(s.date).toLocaleString();
+    tbody.insertAdjacentHTML('beforeend', `<tr>
+      <td>${dt}</td>
+      <td>${s.productName}</td>
+      <td>${s.qty}</td>
+      <td>${s.total.toLocaleString()}</td>
+    </tr>`);
+  });
+}
+
+/* ---------- Sales views: daily/weekly/monthly ---------- */
+document.getElementById('filter-day').addEventListener('change', function(){
+  const v = this.value; if(!v) return;
+  const filtered = sales.filter(s=> s.date.startsWith(v)); // ISO date starts with yyyy-mm-dd
+  const container = document.getElementById('sales-day-content'); container.innerHTML='';
+  if(filtered.length===0) { container.innerHTML = `<div class="empty">Hakuna mauzo kwa tarehe ${v}</div>`; return; }
+  let sum = 0;
+  let html = `<table><thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Qty</th><th>Total</th></tr></thead><tbody>`;
+  filtered.forEach(s=>{
+    html += `<tr><td>${new Date(s.date).toLocaleString()}</td><td>${s.productName}</td><td>${s.qty}</td><td>${s.total.toLocaleString()}</td></tr>`;
+    sum += s.total;
+  });
+  html += `</tbody></table><div style="margin-top:10px">Jumla: <strong>${sum.toLocaleString()} TZS</strong></div>`;
+  container.innerHTML = html;
+});
+
+document.getElementById('week-start').addEventListener('change', function(){
+  const start=this.value; if(!start) return;
+  const sDate=new Date(start); const eDate=new Date(sDate); eDate.setDate(sDate.getDate()+6);
+  const filtered = sales.filter(s=>{ const d=new Date(s.date); return d>=sDate && d<=eDate });
+  const container = document.getElementById('sales-week-content'); container.innerHTML='';
+  if(filtered.length===0) { container.innerHTML=`<div class="empty">Hakuna mauzo kati ya ${sDate.toLocaleDateString()} - ${eDate.toLocaleDateString()}</div>`; return; }
+  let sum=0; let html=`<table><thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Qty</th><th>Total</th></tr></thead><tbody>`;
+  filtered.forEach(s=>{ html+=`<tr><td>${new Date(s.date).toLocaleString()}</td><td>${s.productName}</td><td>${s.qty}</td><td>${s.total.toLocaleString()}</td></tr>`; sum+=s.total; });
+  html += `</tbody></table><div style="margin-top:10px">Jumla: <strong>${sum.toLocaleString()} TZS</strong></div>`;
+  container.innerHTML = html;
+});
+
+document.getElementById('month-picker').addEventListener('change', function(){
+  const v=this.value; if(!v) return;
+  const [y,m]=v.split('-').map(Number);
+  const filtered = sales.filter(s=>{ const d=new Date(s.date); return d.getFullYear()===y && (d.getMonth()+1)===m });
+  const container = document.getElementById('sales-month-content'); container.innerHTML='';
+  if(filtered.length===0) { container.innerHTML = `<div class="empty">Hakuna mauzo kwa mwezi ${v}</div>`; return; }
+  let sum=0; let html=`<table><thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Qty</th><th>Total</th></tr></thead><tbody>`;
+  filtered.forEach(s=>{ html+=`<tr><td>${new Date(s.date).toLocaleString()}</td><td>${s.productName}</td><td>${s.qty}</td><td>${s.total.toLocaleString()}</td></tr>`; sum+=s.total; });
+  html += `</tbody></table><div style="margin-top:10px">Jumla: <strong>${sum.toLocaleString()} TZS</strong></div>`;
+  container.innerHTML = html;
+});
+
+/* ---------- Expenses ---------- */
+function addExpense(type){
+  const date = new Date().toISOString();
+  if(type==='TRA'){
+    const desc = document.getElementById('tra-desc').value.trim();
+    const amount = parseFloat(document.getElementById('tra-amount').value);
+    if(!desc||!amount) return alert('Jaza taarifa zote');
+    expTRA.push({id:uid(),date,desc,amount});
+    saveAll(); renderExpenses('TRA');
+    document.getElementById('tra-desc').value=''; document.getElementById('tra-amount').value='';
+  } else {
+    const desc = document.getElementById('other-desc').value.trim();
+    const amount = parseFloat(document.getElementById('other-amount').value);
+    if(!desc||!amount) return alert('Jaza taarifa zote');
+    expOther.push({id:uid(),date,desc,amount});
+    saveAll(); renderExpenses('OTHER');
+    document.getElementById('other-desc').value=''; document.getElementById('other-amount').value='';
+  }
+}
+
+function renderExpenses(type){
+  if(type==='TRA'){
+    const tbody = document.querySelector('#tra-table tbody'); tbody.innerHTML='';
+    if(expTRA.length===0){ document.getElementById('tra-empty').style.display='block'; return } else document.getElementById('tra-empty').style.display='none';
+    expTRA.slice().reverse().forEach(e=> tbody.insertAdjacentHTML('beforeend', `<tr><td>${new Date(e.date).toLocaleString()}</td><td>${e.desc}</td><td>${e.amount.toLocaleString()}</td></tr>`));
+  } else {
+    const tbody = document.querySelector('#other-table tbody'); tbody.innerHTML='';
+    if(expOther.length===0){ document.getElementById('other-empty').style.display='block'; return } else document.getElementById('other-empty').style.display='none';
+    expOther.slice().reverse().forEach(e=> tbody.insertAdjacentHTML('beforeend', `<tr><td>${new Date(e.date).toLocaleString()}</td><td>${e.desc}</td><td>${e.amount.toLocaleString()}</td></tr>`));
+  }
+}
+
+/* ---------- Reports ---------- */
+function generateReport(){
+  const byDate = document.getElementById('report-date').value;
+  const byMonth = document.getElementById('report-month').value;
+  let filtered = sales.slice();
+  if(byDate) filtered = filtered.filter(s=> s.date.startsWith(byDate));
+  if(byMonth){ const [y,m] = byMonth.split('-').map(Number); filtered = filtered.filter(s=>{ const d=new Date(s.date); return d.getFullYear()===y && (d.getMonth()+1)===m }); }
+  const tbody = document.querySelector('#report-table tbody'); tbody.innerHTML='';
+  if(filtered.length===0){ document.getElementById('report-empty').style.display='block'; document.getElementById('report-sum').textContent='0'; return } else document.getElementById('report-empty').style.display='none';
+  let sum=0;
+  filtered.forEach(s=>{ tbody.insertAdjacentHTML('beforeend', `<tr><td>${new Date(s.date).toLocaleString()}</td><td>${s.productName}</td><td>${s.qty}</td><td>${s.total.toLocaleString()}</td></tr>`); sum+=s.total; });
+  document.getElementById('report-sum').textContent = sum.toLocaleString();
+}
+
+/* ---------- Profile ---------- */
+function loadProfile(){
+  document.getElementById('pf-name').value = profile.name || '';
+  document.getElementById('pf-phone').value = profile.phone || '';
+  document.getElementById('pf-location').value = profile.location || '';
+}
+function saveProfile(){
+  profile.name = document.getElementById('pf-name').value.trim();
+  profile.phone = document.getElementById('pf-phone').value.trim();
+  profile.location = document.getElementById('pf-location').value.trim();
+  saveAll(); alert('Profile imesaved'); updateHeader();
+}
+
+/* ---------- Stats & header ---------- */
+function updateStats(){
+  // total today
+  const today = (new Date()).toISOString().slice(0,10);
+  const todays = sales.filter(s=> s.date.startsWith(today));
+  const sumToday = todays.reduce((a,b)=>a+b.total,0);
+  document.getElementById('stat-today').textContent = sumToday.toLocaleString() + ' TZS';
+  document.getElementById('stat-stock-count').textContent = stock.reduce((a,b)=>a + (b.qty||0),0);
+  document.getElementById('stat-sold-count').textContent = sold.reduce((a,b)=>a+b.qty,0);
+  // quick fills for main stock/sold tables if visible
+  renderStockTable(); renderSoldTable(); renderManageStock();
+  renderExpenses('TRA'); renderExpenses('OTHER');
+  updateHeader();
+}
+function updateHeader(){
+  const title = profile.name || 'Gee Electronics';
+  document.querySelector('header h1').textContent = title + ' Dashboard';
+}
+
+/* ---------- Logout ---------- */
+function logout(){
+  if(confirm('Unataka kutoka?')){ window.location.href = 'index.html'; }
+}
+
+/* ---------- Initialize ---------- */
+updateStats();
+lucide.createIcons();
+</script>
+</body>
+</html>
+
+
